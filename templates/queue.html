@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Officer Department Queue – JanConnect{% endblock %}
+
+{% block content %}
+<section class="page-head page-head-row fade-in">
+    <div>
+        <span class="hero-badge badge-officer">Officer Operations Queue</span>
+        <h1>Department Complaint Queue</h1>
+        <p>Sorted automatically by <strong>highest priority first</strong>, then oldest submission. Overdue rows are highlighted in red.</p>
+    </div>
+    <div class="head-actions">
+        <a href="{{ url_for('dashboard_page') }}" class="btn btn-blue">Open Management Dashboard</a>
+    </div>
+</section>
+
+<section class="card filter-bar-card fade-in">
+    <form action="{{ url_for('queue_page') }}" method="GET" class="queue-filter-form">
+        <label for="dept-select"><strong>Select Department:</strong></label>
+        <select id="dept-select" name="dept">
+            <option value="All" {% if selected_dept == 'All' %}selected{% endif %}>All Departments</option>
+            {% for dept in departments %}
+            <option value="{{ dept }}" {% if selected_dept == dept %}selected{% endif %}>{{ dept }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-orange">Load Queue</button>
+        <span class="queue-count">Showing <strong>{{ complaints|length }}</strong> complaints</span>
+    </form>
+</section>
+
+<section class="card table-wrap fade-in">
+    {% if complaints %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>ID &amp; Age</th>
+                <th>Summary &amp; Locality</th>
+                <th>Priority</th>
+                <th>Department</th>
+                <th>Status &amp; SLA</th>
+                <th>Update Status (Agent 4)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in complaints %}
+            <tr class="{% if c.is_overdue and c.status != 'Resolved' %}row-overdue{% endif %}">
+                <td>
+                    <a href="{{ url_for('track_page', id=c.id) }}" class="complaint-id">{{ c.id }}</a>
+                    <div class="muted-text">{{ c.sla_info.elapsed_hours }}h ago</div>
+                    {% if c.duplicate_of %}
+                    <span class="dup-tag">Dup of {{ c.duplicate_of }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div class="table-title">{{ c.summary }}</div>
+                    <small class="muted-text">{{ c.category }} &bull; {{ c.location }}</small>
+                </td>
+                <td>
+                    <span class="badge priority-{{ c.priority_label|lower }}">P{{ c.priority }} {{ c.priority_label }}</span>
+                    <div class="muted-text">SLA: {{ c.sla_hours }}h</div>
+                </td>
+                <td>
+                    <strong>{{ c.department }}</strong>
+                    <div class="muted-text">{{ (c.routing_confidence * 100)|round|int }}% conf</div>
+                </td>
+                <td>
+                    <span class="status-pill status-{{ c.status|lower|replace(' ', '-') }}">{{ c.status }}</span>
+                    {% if c.is_overdue and c.status != 'Resolved' %}
+                    <div class="text-red"><strong>Overdue +{{ c.sla_info.overdue_by_hours }}h</strong> (Esc L{{ c.escalation_level }})</div>
+                    {% elif c.status != 'Resolved' %}
+                    <div class="muted-text">{{ c.sla_info.remaining_hours }}h left</div>
+                    {% endif %}
+                </td>
+                <td>
+                    <div class="queue-btn-group">
+                        {% for target_status in ['Assigned', 'In Progress', 'Resolved'] %}
+                        <form action="{{ url_for('update_queue_status', complaint_id=c.id) }}" method="POST" class="inline-btn-form">
+                            <input type="hidden" name="new_status" value="{{ target_status }}">
+                            <input type="hidden" name="redirect_dept" value="{{ selected_dept }}">
+                            <button type="submit"
+                                    class="btn btn-sm {% if c.status == target_status %}btn-active-status{% elif target_status == 'Resolved' %}btn-green{% elif target_status == 'In Progress' %}btn-blue{% else %}btn-outline{% endif %}"
+                                    {% if c.status == target_status %}disabled{% endif %}>
+                                {{ target_status }}
+                            </button>
+                        </form>
+                        {% endfor %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-card">
+        <p>No complaints currently in the <strong>{{ selected_dept }}</strong> queue.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

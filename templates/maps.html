@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Nearby Locality Problems &amp; Maps – JanConnect{% endblock %}
+
+{% block content %}
+<section class="page-head page-head-row fade-in">
+    <div>
+        <span class="hero-badge">Locality Problem Radar</span>
+        <h1>Problems Reported Nearby Your Locality</h1>
+        <p>Explore active and resolved civic issues around <strong>{{ locality or 'All City Wards' }}</strong> before filing a duplicate report.</p>
+    </div>
+    <div class="head-actions">
+        <a href="{{ url_for('report_page') }}" class="btn btn-orange">+ Report New Issue</a>
+    </div>
+</section>
+
+<section class="card filter-bar-card fade-in">
+    <form action="{{ url_for('maps_page') }}" method="GET" class="filter-form">
+        <div class="form-group">
+            <label for="locality-filter">Locality / Area</label>
+            <input type="text" id="locality-filter" name="locality" value="{{ locality }}" placeholder="e.g., Indiranagar, Koramangala, Jayanagar">
+        </div>
+        <div class="form-group">
+            <label for="cat-filter">Category</label>
+            <select id="cat-filter" name="category">
+                <option value="All">All Categories</option>
+                {% for cat in allowed_categories %}
+                <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-blue">Filter Locality</button>
+            <a href="{{ url_for('maps_page', all=1) }}" class="btn btn-outline">Show All ({{ total_city_count }})</a>
+        </div>
+    </form>
+
+    {% if fell_back_to_all %}
+    <p class="field-hint mt-sm">No exact reports matched "{{ current_user.address }}" yet, so all city-wide reported issues are displayed below.</p>
+    {% endif %}
+</section>
+
+<!-- Pure HTML/CSS Interactive-Style Locality Map (Zero JS) -->
+<section class="card map-card fade-in">
+    <div class="map-header">
+        <div>
+            <h2>City &amp; Locality Issue Map ({{ complaints|length }} plotted)</h2>
+            <p class="muted-text">Hover any pin to preview the problem, or click a pin to open its full live tracker.</p>
+        </div>
+        <div class="map-legend">
+            <span class="legend-item"><span class="pin-dot pin-critical"></span> Critical</span>
+            <span class="legend-item"><span class="pin-dot pin-high"></span> High</span>
+            <span class="legend-item"><span class="pin-dot pin-medium"></span> Medium</span>
+            <span class="legend-item"><span class="pin-dot pin-low"></span> Low/Minor</span>
+        </div>
+    </div>
+
+    <div class="css-map-canvas" role="region" aria-label="Locality Problem Map">
+        <span class="ward-label" style="left: 20%; top: 18%;">Malleshwaram</span>
+        <span class="ward-label" style="left: 46%; top: 12%;">Yelahanka / Hebbal</span>
+        <span class="ward-label" style="left: 50%; top: 42%;">MG Road &amp; Central</span>
+        <span class="ward-label" style="left: 72%; top: 38%;">Indiranagar</span>
+        <span class="ward-label" style="left: 86%; top: 48%;">Whitefield</span>
+        <span class="ward-label" style="left: 36%; top: 66%;">Jayanagar</span>
+        <span class="ward-label" style="left: 62%; top: 64%;">Koramangala</span>
+        <span class="ward-label" style="left: 72%; top: 78%;">HSR / Bellandur</span>
+        <span class="ward-label" style="left: 38%; top: 84%;">JP Nagar / BTM</span>
+
+        {% for item in complaints %}
+        <a href="{{ url_for('track_page', id=item.id) }}"
+           class="map-pin pin-{{ item.priority_label|lower }}"
+           style="left: {{ item.map_x }}%; top: {{ item.map_y }}%;">
+            <span class="pin-core"></span>
+            <span class="pin-tooltip">
+                <strong>{{ item.id }} &bull; {{ item.category }}</strong><br>
+                {{ item.summary }}<br>
+                <em>{{ item.location }} ({{ item.status }})</em>
+            </span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section-block fade-in">
+    <div class="section-header">
+        <h2>Nearby Reported Problems ({{ complaints|length }})</h2>
+    </div>
+
+    {% if complaints %}
+    <div class="cards-grid-2">
+        {% for item in complaints %}
+        <article class="card issue-card {% if item.is_overdue and item.status != 'Resolved' %}card-overdue{% endif %}">
+            <div class="issue-card-top">
+                <span class="complaint-id">{{ item.id }}</span>
+                <span class="badge priority-{{ item.priority_label|lower }}">{{ item.priority_label }} (P{{ item.priority }})</span>
+                <span class="status-pill status-{{ item.status|lower|replace(' ', '-') }}">{{ item.status }}</span>
+            </div>
+            <h3>{{ item.summary }}</h3>
+            <p class="issue-raw">{{ item.raw_text[:130] }}{% if item.raw_text|length > 130 %}...{% endif %}</p>
+            <div class="issue-meta">
+                <span><strong>Location:</strong> {{ item.location }}</span>
+                <span><strong>Department:</strong> {{ item.department }}</span>
+                <span><strong>Reported:</strong> {{ item.created_at.replace('T', ' ')[:16] }}</span>
+            </div>
+            <div class="issue-footer">
+                <span class="cat-chip">{{ item.category }}</span>
+                <a href="{{ url_for('track_page', id=item.id) }}" class="text-link">Track &amp; Timeline &rarr;</a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-card">
+        <p>No problems found matching your current filter. <a href="{{ url_for('maps_page', all=1) }}">Show all city complaints</a>.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

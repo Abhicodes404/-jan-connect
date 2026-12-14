@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Home – JanConnect{% endblock %}
+
+{% block content %}
+<section class="hero-card fade-in">
+    <div class="hero-main">
+        <span class="hero-badge">Citizen Service Portal</span>
+        <h1>
+            {% if current_user.name %}
+            Welcome, {{ current_user.name }}
+            {% else %}
+            Welcome to JanConnect
+            {% endif %}
+        </h1>
+        <p class="hero-pitch">
+            Report civic problems in English, Hindi, or Kannada. Four specialized AI agents analyze, prioritize, route, and track every issue to resolution.
+        </p>
+
+        {% if current_user.role == 'citizen' %}
+        <div class="citizen-meta-bar">
+            <span><strong>Locality:</strong> {{ current_user.address }}</span>
+            <span><strong>Phone:</strong> {{ current_user.phone }}</span>
+            <span><strong>Language:</strong> {{ current_user.language }}</span>
+            <span><strong>Logged Time:</strong> {{ current_user.reported_datetime.replace('T', ' ')[:16] }}</span>
+        </div>
+        {% endif %}
+
+        <div class="hero-actions">
+            <a href="{{ url_for('report_page') }}" class="btn btn-orange btn-lg">Report a Problem</a>
+            <a href="{{ url_for('maps_page') }}" class="btn btn-blue btn-lg">Problems Near Me</a>
+            <a href="{{ url_for('track_page') }}" class="btn btn-outline-light btn-lg">Track Complaint</a>
+        </div>
+    </div>
+
+    <div class="hero-stats-mini">
+        <div class="mini-stat">
+            <span class="mini-num">{{ stats.total }}</span>
+            <span class="mini-label">Total Reports</span>
+        </div>
+        <div class="mini-stat">
+            <span class="mini-num text-orange">{{ nearby_count }}</span>
+            <span class="mini-label">Near Your Area</span>
+        </div>
+        <div class="mini-stat">
+            <span class="mini-num text-green">{{ stats.resolved_count }}</span>
+            <span class="mini-label">Resolved</span>
+        </div>
+        <div class="mini-stat">
+            <span class="mini-num text-blue">{{ my_reports_count }}</span>
+            <span class="mini-label">My Submissions</span>
+        </div>
+    </div>
+</section>
+
+<section class="section-block fade-in">
+    <div class="section-header">
+        <h2>How JanConnect AI Works</h2>
+        <p>Every citizen complaint passes through our 4-agent automated governance pipeline in seconds.</p>
+    </div>
+
+    <div class="agents-grid">
+        <div class="card agent-card border-top-orange">
+            <div class="agent-step">Agent 01</div>
+            <h3>Complaint Analysis</h3>
+            <p>Understands English, Hindi &amp; Kannada input, extracts locality and key facts, and classifies into 9 municipal categories.</p>
+        </div>
+        <div class="card agent-card border-top-blue">
+            <div class="agent-step">Agent 02</div>
+            <h3>Priority Detection</h3>
+            <p>Scores urgency (1&ndash;5) from life safety risk, population impact, and outage duration, assigning strict 4h&ndash;120h SLAs.</p>
+        </div>
+        <div class="card agent-card border-top-green">
+            <div class="agent-step">Agent 03</div>
+            <h3>Department Routing</h3>
+            <p>Routes directly to the right municipal board with confidence checks (below 0.6 goes straight to Manual Review).</p>
+        </div>
+        <div class="card agent-card border-top-navy">
+            <div class="agent-step">Agent 04</div>
+            <h3>Resolution Tracking</h3>
+            <p>Monitors live SLA timers, flags overdue tasks, escalates to supervisors or dept heads, and updates citizens politely.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section-block fade-in">
+    <div class="section-header section-header-row">
+        <div>
+            <h2>Recent Problems Reported Near {{ current_user.address or 'Your City' }}</h2>
+            <p>Check existing local reports before filing, or open Maps to explore all nearby issues.</p>
+        </div>
+        <a href="{{ url_for('maps_page') }}" class="btn btn-blue">View Full Locality Map &rarr;</a>
+    </div>
+
+    {% if nearby_complaints %}
+    <div class="cards-grid-2">
+        {% for item in nearby_complaints %}
+        <article class="card issue-card">
+            <div class="issue-card-top">
+                <span class="complaint-id">{{ item.id }}</span>
+                <span class="badge priority-{{ item.priority_label|lower }}">{{ item.priority_label }} (P{{ item.priority }})</span>
+                <span class="status-pill status-{{ item.status|lower|replace(' ', '-') }}">{{ item.status }}</span>
+            </div>
+            <h3>{{ item.summary }}</h3>
+            <div class="issue-meta">
+                <span><strong>Area:</strong> {{ item.location }}</span>
+                <span><strong>Dept:</strong> {{ item.department }}</span>
+            </div>
+            <div class="issue-footer">
+                <span class="cat-chip">{{ item.category }}</span>
+                <a href="{{ url_for('track_page', id=item.id) }}" class="text-link">Track Status &rarr;</a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-card">
+        <p>No complaints reported yet for this exact locality. Explore <a href="{{ url_for('maps_page', all=1) }}">all city reports</a> or <a href="{{ url_for('report_page') }}">submit a new report</a>.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

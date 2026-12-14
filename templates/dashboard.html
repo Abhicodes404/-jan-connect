@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Admin Analytics Dashboard – JanConnect{% endblock %}
+
+{% block content %}
+<section class="page-head page-head-row fade-in">
+    <div>
+        <span class="hero-badge badge-mgmt">Management &amp; SLA Analytics</span>
+        <h1>JanConnect Executive Dashboard</h1>
+        <p>Real-time complaint volume, pure-CSS visual analytics, and automated SLA escalation monitoring.</p>
+    </div>
+    <div class="head-actions">
+        <form action="{{ url_for('rerun_sla_check') }}" method="POST" class="inline-btn-form">
+            <button type="submit" class="btn btn-orange btn-lg">Re-run SLA Check</button>
+        </form>
+        <a href="{{ url_for('queue_page') }}" class="btn btn-blue btn-lg">Officer Queue</a>
+    </div>
+</section>
+
+<section class="kpi-grid fade-in">
+    <div class="card kpi-card border-top-navy">
+        <span class="kpi-label">Total Complaints</span>
+        <span class="kpi-value">{{ stats.total }}</span>
+    </div>
+    <div class="card kpi-card border-top-red">
+        <span class="kpi-label">Critical / High Open</span>
+        <span class="kpi-value text-red">{{ stats.critical_open }}</span>
+    </div>
+    <div class="card kpi-card border-top-orange">
+        <span class="kpi-label">Overdue &amp; Escalated</span>
+        <span class="kpi-value text-orange">{{ stats.overdue_count }}</span>
+    </div>
+    <div class="card kpi-card border-top-green">
+        <span class="kpi-label">Resolved</span>
+        <span class="kpi-value text-green">{{ stats.resolved_count }}</span>
+    </div>
+    <div class="card kpi-card border-top-blue">
+        <span class="kpi-label">Avg Resolution Time</span>
+        <span class="kpi-value text-blue">{{ stats.avg_resolution_hours }}h</span>
+    </div>
+</section>
+
+<section class="charts-grid fade-in">
+    <!-- Pure CSS Conic-Gradient Donut Chart -->
+    <div class="card chart-card">
+        <h2>Status Distribution (CSS Donut)</h2>
+        <div class="donut-layout">
+            <div class="css-donut"
+                 style="background: conic-gradient(
+                    #1E90FF 0% {{ donut_stops[0] }}%,
+                    #FF6B00 {{ donut_stops[0] }}% {{ donut_stops[1] }}%,
+                    #F59E0B {{ donut_stops[1] }}% {{ donut_stops[2] }}%,
+                    #22C55E {{ donut_stops[2] }}% 100%
+                 );">
+                <div class="donut-hole">
+                    <strong>{{ stats.total }}</strong>
+                    <span>Total</span>
+                </div>
+            </div>
+            <ul class="donut-legend">
+                <li><span class="swatch sw-blue"></span> Submitted: <strong>{{ stats.by_status['Submitted'] }}</strong></li>
+                <li><span class="swatch sw-orange"></span> Assigned: <strong>{{ stats.by_status['Assigned'] }}</strong></li>
+                <li><span class="swatch sw-amber"></span> In Progress: <strong>{{ stats.by_status['In Progress'] }}</strong></li>
+                <li><span class="swatch sw-green"></span> Resolved: <strong>{{ stats.by_status['Resolved'] }}</strong></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Pure CSS Horizontal Bar Chart: By Priority -->
+    <div class="card chart-card">
+        <h2>Complaints by Priority</h2>
+        <div class="bar-chart">
+            {% set prio_meta = [(5, 'Critical (P5)', 'bar-red'), (4, 'High (P4)', 'bar-orange'), (3, 'Medium (P3)', 'bar-amber'), (2, 'Low (P2)', 'bar-blue'), (1, 'Minor (P1)', 'bar-green')] %}
+            {% for p_num, p_name, p_cls in prio_meta %}
+            {% set cnt = stats.by_priority[p_num] %}
+            <div class="bar-row">
+                <div class="bar-label">{{ p_name }}</div>
+                <div class="bar-track">
+                    <div class="bar-fill {{ p_cls }}" style="width: {{ ((cnt / max_prio) * 100)|round|int if max_prio else 0 }}%;"></div>
+                </div>
+                <div class="bar-count">{{ cnt }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Pure CSS Horizontal Bar Chart: By Category -->
+    <div class="card chart-card">
+        <h2>Complaints by Category</h2>
+        <div class="bar-chart">
+            {% for cat_name, cnt in stats.by_category %}
+            <div class="bar-row">
+                <div class="bar-label">{{ cat_name }}</div>
+                <div class="bar-track">
+                    <div class="bar-fill bar-blue" style="width: {{ ((cnt / max_cat) * 100)|round|int if max_cat else 0 }}%;"></div>
+                </div>
+                <div class="bar-count">{{ cnt }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Pure CSS Horizontal Bar Chart: By Department -->
+    <div class="card chart-card">
+        <h2>Complaints by Department</h2>
+        <div class="bar-chart">
+            {% for dept_name, cnt in stats.by_department %}
+            <div class="bar-row">
+                <div class="bar-label">{{ dept_name }}</div>
+                <div class="bar-track">
+                    <div class="bar-fill bar-orange" style="width: {{ ((cnt / max_dept) * 100)|round|int if max_dept else 0 }}%;"></div>
+                </div>
+                <div class="bar-count">{{ cnt }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="card table-wrap fade-in">
+    <div class="section-header-row mb-md">
+        <div>
+            <h2>Overdue &amp; Escalated Complaints ({{ stats.overdue_list|length }})</h2>
+            <p class="muted-text">Level 1 (&gt;1x SLA) escalates to Supervisor; Level 2 (&gt;1.5x SLA) escalates to Department Head.</p>
+        </div>
+    </div>
+
+    {% if stats.overdue_list %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Summary &amp; Locality</th>
+                <th>Department</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Overdue Duration</th>
+                <th>Escalation</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in stats.overdue_list %}
+            <tr class="row-overdue">
+                <td><a href="{{ url_for('track_page', id=c.id) }}" class="complaint-id">{{ c.id }}</a></td>
+                <td>
+                    <div class="table-title">{{ c.summary }}</div>
+                    <small class="muted-text">{{ c.location }}</small>
+                </td>
+                <td>{{ c.department }}</td>
+                <td><span class="badge priority-{{ c.priority_label|lower }}">{{ c.priority_label }}</span></td>
+                <td><span class="status-pill status-{{ c.status|lower|replace(' ', '-') }}">{{ c.status }}</span></td>
+                <td class="text-red"><strong>+{{ c.sla_info.overdue_by_hours }}h</strong> (SLA {{ c.sla_hours }}h)</td>
+                <td>
+                    {% if c.escalation_level >= 2 %}
+                    <span class="esc-badge esc-2">Level 2 &bull; Dept Head</span>
+                    {% else %}
+                    <span class="esc-badge esc-1">Level 1 &bull; Supervisor</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-card">
+        <p>All open complaints are currently within their SLA window.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

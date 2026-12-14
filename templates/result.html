@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}AI Pipeline Result {{ complaint.id }} – JanConnect{% endblock %}
+
+{% block content %}
+<section class="page-head page-head-row fade-in">
+    <div>
+        <span class="hero-badge">4-Agent Processing Complete</span>
+        <h1>Complaint {{ complaint.id }} Processed</h1>
+        <p>Submitted on {{ complaint.created_at.replace('T', ' ') }} &bull; Language Detected: <strong>{{ complaint.language }}</strong></p>
+    </div>
+    <div class="head-actions">
+        <a href="{{ url_for('track_page', id=complaint.id) }}" class="btn btn-orange btn-lg">Track This Complaint &rarr;</a>
+        <a href="{{ url_for('report_page') }}" class="btn btn-outline">Report Another</a>
+    </div>
+</section>
+
+{% if complaint.used_fallback %}
+<div class="notice-banner notice-warning fade-in">
+    <strong>AI Fallback Notice:</strong> One or more AI model calls could not be completed, so safe default classification/routing values were applied. Officers can review this record in the queue.
+</div>
+{% endif %}
+
+{% if complaint.duplicate_of %}
+<div class="notice-banner notice-duplicate fade-in">
+    <strong>Similar Complaint Already Reported:</strong> An unresolved complaint (<a href="{{ url_for('track_page', id=complaint.duplicate_of) }}"><strong>{{ complaint.duplicate_of }}</strong></a>) exists in the same category (<em>{{ complaint.category }}</em>) near <em>{{ complaint.location }}</em>. Your submission has been linked as a duplicate reference.
+</div>
+{% endif %}
+
+<section class="card pipeline-strip-card fade-in">
+    <h2 class="strip-title">Agent Pipeline</h2>
+    <div class="pipeline-strip">
+        <div class="pipeline-step done">
+            <span class="step-tick">&#10003;</span>
+            <div>
+                <strong>1. Analysis</strong>
+                <small>{{ complaint.category }}</small>
+            </div>
+        </div>
+        <div class="pipeline-step done">
+            <span class="step-tick">&#10003;</span>
+            <div>
+                <strong>2. Priority</strong>
+                <small>{{ complaint.priority_label }} (P{{ complaint.priority }})</small>
+            </div>
+        </div>
+        <div class="pipeline-step done">
+            <span class="step-tick">&#10003;</span>
+            <div>
+                <strong>3. Routing</strong>
+                <small>{{ complaint.department }}</small>
+            </div>
+        </div>
+        <div class="pipeline-step done">
+            <span class="step-tick">&#10003;</span>
+            <div>
+                <strong>4. Tracking</strong>
+                <small>SLA {{ complaint.sla_hours }}h Active</small>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="card summary-banner fade-in">
+    <div class="summary-top">
+        <span class="complaint-id-lg">{{ complaint.id }}</span>
+        <span class="cat-chip">{{ complaint.category }} &bull; {{ complaint.sub_category }}</span>
+        <span class="badge priority-{{ complaint.priority_label|lower }}">{{ complaint.priority_label }} (Priority {{ complaint.priority }}/5)</span>
+        <span class="status-pill status-{{ complaint.status|lower|replace(' ', '-') }}">{{ complaint.status }}</span>
+    </div>
+    <p class="summary-text">{{ complaint.summary }}</p>
+    <div class="summary-meta">
+        <span><strong>Assigned Department:</strong> {{ complaint.department }}</span>
+        <span><strong>Target SLA:</strong> {{ complaint.sla_hours }} hours</span>
+        <span><strong>Location:</strong> {{ complaint.location }}</span>
+    </div>
+</section>
+
+<section class="agents-result-grid fade-in">
+    <div class="card agent-output-card border-top-orange">
+        <div class="agent-step">Agent 1 &bull; Complaint Analysis</div>
+        <h3>Multilingual Extraction</h3>
+        <dl class="kv-list">
+            <dt>English Summary</dt>
+            <dd>{{ complaint.summary }}</dd>
+            <dt>Category / Sub-category</dt>
+            <dd>{{ complaint.category }} / {{ complaint.sub_category }}</dd>
+            <dt>Extracted Location</dt>
+            <dd>{{ complaint.location }}</dd>
+            <dt>Source Language</dt>
+            <dd>{{ complaint.language }}</dd>
+            <dt>Key Details</dt>
+            <dd>
+                <ul class="detail-bullets">
+                    {% for detail in complaint.key_details_list %}
+                    <li>{{ detail }}</li>
+                    {% endfor %}
+                </ul>
+            </dd>
+        </dl>
+    </div>
+
+    <div class="card agent-output-card border-top-blue">
+        <div class="agent-step">Agent 2 &bull; Priority Detection</div>
+        <h3>Urgency &amp; SLA Scoring</h3>
+        <dl class="kv-list">
+            <dt>Priority Score</dt>
+            <dd><span class="badge priority-{{ complaint.priority_label|lower }}">{{ complaint.priority_label }} ({{ complaint.priority }}/5)</span></dd>
+            <dt>Resolution SLA</dt>
+            <dd><strong>{{ complaint.sla_hours }} hours</strong></dd>
+            <dt>Priority Reason</dt>
+            <dd>{{ complaint.priority_reason }}</dd>
+        </dl>
+    </div>
+
+    <div class="card agent-output-card border-top-green">
+        <div class="agent-step">Agent 3 &bull; Department Routing</div>
+        <h3>Jurisdiction Assignment</h3>
+        <dl class="kv-list">
+            <dt>Primary Department</dt>
+            <dd><strong>{{ complaint.department }}</strong></dd>
+            <dt>Secondary Support</dt>
+            <dd>{{ complaint.secondary_department or 'None' }}</dd>
+            <dt>Routing Confidence</dt>
+            <dd>{{ (complaint.routing_confidence * 100)|round|int }}%</dd>
+            <dt>Routing Reason</dt>
+            <dd>{{ complaint.routing_reason }}</dd>
+        </dl>
+    </div>
+
+    <div class="card agent-output-card border-top-navy">
+        <div class="agent-step">Agent 4 &bull; Resolution Tracking</div>
+        <h3>Citizen Update &amp; SLA</h3>
+        <dl class="kv-list">
+            <dt>Current Status</dt>
+            <dd><span class="status-pill status-{{ complaint.status|lower|replace(' ', '-') }}">{{ complaint.status }}</span></dd>
+            <dt>Escalation Level</dt>
+            <dd>Level {{ complaint.escalation_level }} (On Track)</dd>
+            <dt>Citizen Message</dt>
+            <dd class="citizen-quote">{{ complaint.citizen_message }}</dd>
+        </dl>
+    </div>
+</section>
+{% endblock %}

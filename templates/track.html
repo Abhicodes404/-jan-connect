@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Track Complaint – JanConnect{% endblock %}
+
+{% block content %}
+<section class="page-head fade-in">
+    <div>
+        <span class="hero-badge">Live Resolution Tracker</span>
+        <h1>Track Your Complaint</h1>
+        <p>Enter your complaint ID (e.g., <code>CF-0001</code>) to check live status, SLA countdown, escalation level, and citizen updates.</p>
+    </div>
+</section>
+
+<section class="card track-search-card fade-in">
+    <form action="{{ url_for('track_page') }}" method="GET" class="inline-search-form">
+        <input type="text" name="id" value="{{ searched_id }}" placeholder="Enter Complaint ID (e.g., CF-0001)" required>
+        <button type="submit" class="btn btn-orange btn-lg">Track Status</button>
+    </form>
+
+    {% if recent_complaints %}
+    <div class="quick-ids">
+        <span class="muted-text">Quick lookup:</span>
+        {% for item in recent_complaints %}
+        <a href="{{ url_for('track_page', id=item.id) }}" class="id-chip">{{ item.id }}</a>
+        {% endfor %}
+    </div>
+    {% endif %}
+</section>
+
+{% if complaint %}
+{% set steps = ['Submitted', 'Assigned', 'In Progress', 'Resolved'] %}
+{% set active_idx = steps.index(complaint.status) if complaint.status in steps else 0 %}
+
+<section class="card track-result-card fade-in">
+    <div class="track-header">
+        <div>
+            <div class="summary-top">
+                <span class="complaint-id-lg">{{ complaint.id }}</span>
+                <span class="badge priority-{{ complaint.priority_label|lower }}">{{ complaint.priority_label }} (P{{ complaint.priority }})</span>
+                <span class="cat-chip">{{ complaint.category }}</span>
+                {% if complaint.is_overdue and complaint.status != 'Resolved' %}
+                <span class="badge badge-overdue">OVERDUE</span>
+                {% endif %}
+            </div>
+            <h2>{{ complaint.summary }}</h2>
+            <p class="muted-text">Location: <strong>{{ complaint.location }}</strong> &bull; Reported: {{ complaint.created_at.replace('T', ' ')[:16] }}</p>
+        </div>
+
+        <div class="track-sla-box {% if complaint.is_overdue and complaint.status != 'Resolved' %}sla-danger{% elif complaint.status == 'Resolved' %}sla-ok{% endif %}">
+            {% if complaint.status == 'Resolved' %}
+                <span class="sla-big text-green">Resolved</span>
+                <small>Completed on {{ complaint.updated_at.replace('T', ' ')[:16] }}</small>
+            {% elif complaint.sla_info.is_overdue %}
+                <span class="sla-big text-red">Overdue by {{ complaint.sla_info.overdue_by_hours }} hrs</span>
+                <small>Target SLA was {{ complaint.sla_hours }} hrs</small>
+            {% else %}
+                <span class="sla-big text-blue">{{ complaint.sla_info.remaining_hours }} hrs left</span>
+                <small>Target SLA: {{ complaint.sla_hours }} hrs ({{ complaint.sla_info.elapsed_hours }}h elapsed)</small>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Pure CSS Status Timeline -->
+    <div class="timeline" aria-label="Complaint Status Timeline">
+        {% for step in steps %}
+        {% set idx = loop.index0 %}
+        <div class="timeline-step {% if idx < active_idx or (idx == active_idx and complaint.status == 'Resolved') %}completed{% elif idx == active_idx %}current{% endif %}">
+            <div class="timeline-dot">
+                {% if idx < active_idx or complaint.status == 'Resolved' %}&#10003;{% else %}{{ loop.index }}{% endif %}
+            </div>
+            <div class="timeline-label">{{ step }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="track-details-grid">
+        <div class="track-info-box">
+            <h3>Latest Citizen Message</h3>
+            <p class="citizen-quote">{{ complaint.citizen_message }}</p>
+        </div>
+
+        <div class="track-info-box">
+            <h3>Department &amp; Escalation</h3>
+            <dl class="kv-list">
+                <dt>Assigned Department</dt>
+                <dd><strong>{{ complaint.department }}</strong></dd>
+                <dt>Escalation Level</dt>
+                <dd>
+                    {% if complaint.escalation_level == 0 %}
+                    <span class="esc-badge esc-0">Level 0 &mdash; Normal Queue</span>
+                    {% elif complaint.escalation_level == 1 %}
+                    <span class="esc-badge esc-1">Level 1 &mdash; Escalated to Supervisor</span>
+                    {% else %}
+                    <span class="esc-badge esc-2">Level 2 &mdash; Escalated to Department Head</span>
+                    {% endif %}
+                </dd>
+                {% if complaint.duplicate_of %}
+                <dt>Linked Duplicate</dt>
+                <dd>Related to <a href="{{ url_for('track_page', id=complaint.duplicate_of) }}">{{ complaint.duplicate_of }}</a></dd>
+                {% endif %}
+            </dl>
+        </div>
+    </div>
+
+    <div class="track-footer-actions">
+        <a href="{{ url_for('result_page', complaint_id=complaint.id) }}" class="btn btn-outline">View Full AI Analysis</a>
+        <a href="{{ url_for('maps_page', locality=complaint.location) }}" class="btn btn-blue">See Nearby Problems</a>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

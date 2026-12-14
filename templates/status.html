@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Complaint Status – JanConnect{% endblock %}
+
+{% block content %}
+<section class="page-head page-head-row fade-in">
+    <div>
+        <span class="hero-badge">Citizen Status Feed</span>
+        <h1>Complaint Status Overview</h1>
+        <p>
+            {% if scope == 'mine' and current_user.name %}
+            Showing reports submitted by <strong>{{ current_user.name }}</strong> ({{ current_user.phone }}).
+            {% else %}
+            Showing all public complaints across JanConnect.
+            {% endif %}
+        </p>
+    </div>
+    <div class="head-actions">
+        {% if current_user.role == 'citizen' %}
+        <a href="{{ url_for('status_page', scope='mine', status=status_filter) }}"
+           class="btn {% if scope == 'mine' %}btn-blue{% else %}btn-outline{% endif %}">My Reports</a>
+        <a href="{{ url_for('status_page', scope='all', status=status_filter) }}"
+           class="btn {% if scope == 'all' %}btn-blue{% else %}btn-outline{% endif %}">All City Reports</a>
+        {% endif %}
+        <a href="{{ url_for('report_page') }}" class="btn btn-orange">+ New Complaint</a>
+    </div>
+</section>
+
+<section class="card filter-pills-card fade-in">
+    <div class="status-filter-row">
+        {% for opt in ['All', 'Submitted', 'Assigned', 'In Progress', 'Resolved', 'Overdue'] %}
+        <a href="{{ url_for('status_page', scope=scope, status=opt) }}"
+           class="filter-pill {% if status_filter == opt %}active{% endif %}">{{ opt }}</a>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section-block fade-in">
+    {% if complaints %}
+    <div class="table-wrap card">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Summary &amp; Location</th>
+                    <th>Category</th>
+                    <th>Priority</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>SLA / Escalation</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in complaints %}
+                <tr class="{% if c.is_overdue and c.status != 'Resolved' %}row-overdue{% endif %}">
+                    <td><strong>{{ c.id }}</strong></td>
+                    <td>
+                        <div class="table-title">{{ c.summary }}</div>
+                        <small class="muted-text">{{ c.location }}</small>
+                    </td>
+                    <td><span class="cat-chip">{{ c.category }}</span></td>
+                    <td><span class="badge priority-{{ c.priority_label|lower }}">{{ c.priority_label }}</span></td>
+                    <td>{{ c.department }}</td>
+                    <td><span class="status-pill status-{{ c.status|lower|replace(' ', '-') }}">{{ c.status }}</span></td>
+                    <td>
+                        {% if c.status == 'Resolved' %}
+                        <span class="text-green">Completed</span>
+                        {% elif c.sla_info.is_overdue %}
+                        <span class="text-red"><strong>Overdue {{ c.sla_info.overdue_by_hours }}h</strong> (L{{ c.escalation_level }})</span>
+                        {% else %}
+                        <span>{{ c.sla_info.remaining_hours }}h remaining</span>
+                        {% endif %}
+                    </td>
+                    <td class="action-links">
+                        <a href="{{ url_for('track_page', id=c.id) }}" class="btn btn-blue btn-sm">Track</a>
+                        <a href="{{ url_for('result_page', complaint_id=c.id) }}" class="btn btn-outline btn-sm">AI Details</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="card empty-card">
+        <p>No complaints match this view yet. <a href="{{ url_for('report_page') }}">Submit your first complaint</a> or switch to <a href="{{ url_for('status_page', scope='all') }}">All City Reports</a>.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

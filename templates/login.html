@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}JanConnect – Citizen & Officer Portal Login{% endblock %}
+{% block body_class %}login-body{% endblock %}
+{% block navbar %}{% endblock %}
+
+{% block content %}
+<section class="landing-shell fade-in">
+    <div class="landing-hero">
+        <div class="landing-logo-wrap">
+            <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="JanConnect Official Logo" class="landing-logo">
+        </div>
+        <h1 class="landing-title">Jan<span class="accent-orange">Connect</span></h1>
+        <p class="landing-subtitle">Report Today, Better Tomorrow &mdash; AI-Powered Smart Public Complaint Management</p>
+
+        <div class="portal-switcher" role="tablist" aria-label="Choose Login Portal">
+            <a href="{{ url_for('login_page', portal='citizen') }}"
+               class="portal-tab {% if portal == 'citizen' %}active{% endif %}">
+                <span class="portal-dot dot-orange"></span> Citizen Login
+            </a>
+            <a href="{{ url_for('login_page', portal='officer') }}"
+               class="portal-tab {% if portal == 'officer' %}active{% endif %}">
+                <span class="portal-dot dot-blue"></span> Officer Login
+            </a>
+            <a href="{{ url_for('login_page', portal='management') }}"
+               class="portal-tab {% if portal == 'management' %}active{% endif %}">
+                <span class="portal-dot dot-green"></span> Management Login
+            </a>
+        </div>
+    </div>
+
+    <div class="login-card-wrap">
+        {% if portal == 'citizen' %}
+        <div class="card login-card">
+            <div class="card-head-strip strip-orange">
+                <h2>Citizen Sign In</h2>
+                <p>Enter your details to report civic issues, check problems near your locality, and track resolutions.</p>
+            </div>
+            <form action="{{ url_for('login_citizen') }}" method="POST" class="form-grid">
+                <div class="form-group">
+                    <label for="citizen-name">Full Name *</label>
+                    <input type="text" id="citizen-name" name="name" placeholder="e.g., Ananya Rao" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="citizen-phone">Phone Number *</label>
+                    <input type="tel" id="citizen-phone" name="phone" placeholder="e.g., 9845011223" required>
+                </div>
+
+                <div class="form-group form-full">
+                    <label for="citizen-address">Address / Locality *</label>
+                    <input type="text" id="citizen-address" name="address" placeholder="e.g., Indiranagar 2nd Stage, Bengaluru" required>
+                    <small class="field-hint">Used to pre-fill reports and show problems reported nearby your locality.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="report-date">Date *</label>
+                    <input type="date" id="report-date" name="report_date" value="{{ default_date }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="report-time">Time *</label>
+                    <input type="time" id="report-time" name="report_time" value="{{ default_time }}" required>
+                </div>
+
+                <div class="form-group form-full">
+                    <label for="citizen-language">Preferred Language *</label>
+                    <select id="citizen-language" name="language">
+                        <option value="English">English</option>
+                        <option value="Hindi">Hindi (हिन्दी)</option>
+                        <option value="Kannada">Kannada (ಕನ್ನಡ)</option>
+                    </select>
+                </div>
+
+                <div class="form-full">
+                    <button type="submit" class="btn btn-orange btn-lg btn-block">Enter Citizen Portal &rarr;</button>
+                </div>
+            </form>
+        </div>
+
+        {% elif portal == 'officer' %}
+        <div class="card login-card">
+            <div class="card-head-strip strip-blue">
+                <h2>Department Officer Login</h2>
+                <p>Access your department's AI-prioritized complaint queue, update statuses, and manage SLA deadlines.</p>
+            </div>
+            <form action="{{ url_for('login_officer') }}" method="POST" class="form-grid">
+                <div class="form-group form-full">
+                    <label for="officer-name">Officer Name / Badge ID *</label>
+                    <input type="text" id="officer-name" name="officer_name" placeholder="e.g., Inspector Ramesh K." required>
+                </div>
+
+                <div class="form-group form-full">
+                    <label for="officer-dept">Department *</label>
+                    <select id="officer-dept" name="department">
+                        <option value="All">All Departments (Overview)</option>
+                        {% for dept in allowed_departments %}
+                        <option value="{{ dept }}">{{ dept }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group form-full">
+                    <label for="officer-pass">Passcode</label>
+                    <input type="password" id="officer-pass" name="passcode" placeholder="Demo passcode: officer123">
+                    <small class="field-hint">Leave blank or enter <code>officer123</code> for live hackathon demo.</small>
+                </div>
+
+                <div class="form-full">
+                    <button type="submit" class="btn btn-blue btn-lg btn-block">Open Department Queue &rarr;</button>
+                </div>
+            </form>
+        </div>
+
+        {% else %}
+        <div class="card login-card">
+            <div class="card-head-strip strip-green">
+                <h2>Management &amp; Admin Login</h2>
+                <p>View city-wide analytics, monitor overdue escalations, and trigger live SLA checks.</p>
+            </div>
+            <form action="{{ url_for('login_management') }}" method="POST" class="form-grid">
+                <div class="form-group form-full">
+                    <label for="admin-name">Administrator Name *</label>
+                    <input type="text" id="admin-name" name="admin_name" placeholder="e.g., Municipal Commissioner" required>
+                </div>
+
+                <div class="form-group form-full">
+                    <label for="admin-pass">Passcode</label>
+                    <input type="password" id="admin-pass" name="passcode" placeholder="Demo passcode: admin123">
+                    <small class="field-hint">Leave blank or enter <code>admin123</code> for live hackathon demo.</small>
+                </div>
+
+                <div class="form-full">
+                    <button type="submit" class="btn btn-green btn-lg btn-block">Open Analytics Dashboard &rarr;</button>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

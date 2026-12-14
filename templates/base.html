@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}JanConnect – Smart Public Complaint Management{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    {% block navbar %}
+    <header class="navbar">
+        <div class="container nav-inner">
+            <a href="{{ url_for('home') }}" class="brand">
+                <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="JanConnect Logo" class="brand-logo">
+                <div class="brand-text">
+                    <span class="brand-title">Jan<span class="accent-orange">Connect</span></span>
+                    <span class="brand-tagline">Report Today, Better Tomorrow</span>
+                </div>
+            </a>
+
+            <nav class="nav-links" aria-label="Main navigation">
+                <a href="{{ url_for('home') }}" class="nav-link {% if request.endpoint == 'home' %}active{% endif %}">Home</a>
+                <a href="{{ url_for('track_page') }}" class="nav-link {% if request.endpoint == 'track_page' %}active{% endif %}">Tracker</a>
+                <a href="{{ url_for('maps_page') }}" class="nav-link {% if request.endpoint == 'maps_page' %}active{% endif %}">Maps</a>
+                <a href="{{ url_for('dashboard_page') }}" class="nav-link {% if request.endpoint == 'dashboard_page' %}active{% endif %}">Dashboard</a>
+                <a href="{{ url_for('report_page') }}" class="nav-link {% if request.endpoint == 'report_page' %}active{% endif %}">Report</a>
+                <a href="{{ url_for('status_page') }}" class="nav-link {% if request.endpoint == 'status_page' %}active{% endif %}">Status</a>
+                {% if current_user.role in ('officer', 'management') %}
+                <a href="{{ url_for('queue_page') }}" class="nav-link nav-link-officer {% if request.endpoint == 'queue_page' %}active{% endif %}">Officer Queue</a>
+                {% endif %}
+            </nav>
+
+            <div class="nav-user">
+                {% if current_user.role != 'guest' %}
+                <span class="role-pill role-{{ current_user.role }}">
+                    {{ current_user.role|title }}: {{ current_user.name }}
+                </span>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-light btn-sm">Switch Role</a>
+                {% else %}
+                <a href="{{ url_for('login_page') }}" class="btn btn-orange btn-sm">Sign In</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+    {% endblock %}
+
+    <main class="main-content">
+        <div class="container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-stack">
+                    {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-inner">
+            <div>
+                <strong>JanConnect</strong> &mdash; Smart Public Complaint Management
+                {% if demo_mode %}
+                <span class="demo-chip">DEMO MODE (Offline AI Simulation)</span>
+                {% endif %}
+            </div>
+            <div class="footer-links">
+                <a href="{{ url_for('login_page', portal='citizen') }}">Citizen Login</a>
+                <a href="{{ url_for('login_page', portal='officer') }}">Officer Login</a>
+                <a href="{{ url_for('login_page', portal='management') }}">Management Login</a>
+                <a href="{{ url_for('queue_page') }}">Department Queue</a>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

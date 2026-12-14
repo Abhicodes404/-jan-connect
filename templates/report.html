@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Report a Problem – JanConnect{% endblock %}
+
+{% block content %}
+<section class="page-head fade-in">
+    <div>
+        <span class="hero-badge">Citizen Reporting</span>
+        <h1>Report a Public Complaint</h1>
+        <p>Describe the issue in plain English, Hindi, or Kannada. Our 4 AI agents will categorize, prioritize, and route it automatically.</p>
+    </div>
+</section>
+
+<section class="report-layout fade-in">
+    <div class="card report-form-card">
+        <h2>Submit Your Complaint</h2>
+        <form action="{{ url_for('submit_complaint') }}" method="POST" class="stack-form">
+            <div class="form-group">
+                <label for="complaint_text">Describe the Problem *</label>
+                <textarea id="complaint_text" name="complaint_text" rows="6" placeholder="Describe what happened, where it is, and how urgent it feels (English, Hindi, or Kannada)..." required>{{ prefill_text }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="location">Locality / Landmark</label>
+                <input type="text" id="location" name="location" value="{{ prefill_location }}" placeholder="e.g., Indiranagar 2nd Stage, Near School Gate">
+                <small class="field-hint">Helps our AI detect duplicates and match your report with nearby locality issues.</small>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-orange btn-lg">Analyze &amp; Submit Complaint &rarr;</button>
+                <a href="{{ url_for('maps_page') }}" class="btn btn-outline">Check Nearby Reports First</a>
+            </div>
+        </form>
+    </div>
+
+    <aside class="card examples-card">
+        <h3>Try an Example</h3>
+        <p class="muted-text">Click any sample below to pre-fill the form and test multilingual AI classification &amp; safety prioritization:</p>
+
+        <div class="example-list">
+            {% for key, ex in examples.items() %}
+            <a href="{{ url_for('report_page', example=key) }}"
+               class="example-item {% if selected_example == key %}active{% endif %}">
+                <div class="example-title">{{ ex.label }}</div>
+                <div class="example-preview">{{ ex.text[:95] }}...</div>
+                <div class="example-loc">Location: {{ ex.location }}</div>
+            </a>
+            {% endfor %}
+        </div>
+    </aside>
+</section>
+{% endblock %}
